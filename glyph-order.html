@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyph Order — paste-ready text for CorelDRAW</title>
+<style>
+:root{
+  --paper:#E9EBEE;
+  --panel:#FFFFFF;
+  --ink:#16191F;
+  --muted:#5C6570;
+  --line:#C9CFD6;
+  --reg:#C6216B;
+  --cyan:#0F7B8A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  font-size:15px;
+  line-height:1.5;
+  padding:0 20px 80px;
+}
+.wrap{max-width:1000px;margin:0 auto}
+
+/* ---- header ---- */
+header{padding:34px 0 22px;display:flex;gap:18px;align-items:flex-start}
+.reg{flex:0 0 auto;width:38px;height:38px;margin-top:2px}
+h1{font-size:26px;letter-spacing:-.02em;margin:0 0 4px;font-weight:650}
+.sub{color:var(--muted);font-size:14px;max-width:62ch;margin:0}
+
+/* ---- panels ---- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:18px;margin-bottom:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.row{grid-template-columns:1fr}}
+
+label.fieldlabel{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;font-weight:650}
+textarea{
+  width:100%;min-height:170px;padding:12px;border:1px solid var(--line);border-radius:2px;
+  font-family:"Latha","Nirmala UI","Iskoola Pota",system-ui,sans-serif;
+  font-size:18px;line-height:1.8;resize:vertical;background:#fff;color:var(--ink);
+}
+textarea:focus,select:focus,input:focus,button:focus-visible{outline:2px solid var(--reg);outline-offset:1px}
+#lsrc{unicode-bidi:plaintext}
+
+/* ---- controls ---- */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{
+  font:inherit;font-weight:600;padding:9px 16px;border-radius:2px;cursor:pointer;
+  border:1px solid var(--reg);background:var(--reg);color:#fff;
+}
+.btn:hover{background:#A81A59;border-color:#A81A59}
+.btn.ghost{background:transparent;color:var(--reg)}
+.btn.ghost:hover{background:#FDF2F7}
+.btn:disabled{opacity:.55;cursor:default}
+.result-note{color:var(--muted);margin:12px 0 0}
+.segment{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}
+.segment textarea{display:block;min-height:64px;margin-bottom:8px}
+.output-text{background:#FCFCFD;font-family:ui-monospace,Consolas,monospace;font-size:15px}
+.status{font-size:13px;color:var(--cyan);min-height:19px;margin-left:2px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <svg class="reg" viewBox="0 0 40 40" aria-hidden="true">
+    <circle cx="20" cy="20" r="11" fill="none" stroke="#C6216B" stroke-width="1.6"/>
+    <circle cx="20" cy="20" r="4.5" fill="none" stroke="#0F7B8A" stroke-width="1.6"/>
+    <path d="M20 0v11M20 29v11M0 20h11M29 20h11" stroke="#16191F" stroke-width="1.6"/>
+  </svg>
+  <div>
+    <h1>Glyph Order</h1>
+    <p class="sub">Paste text to convert it automatically for CorelDRAW.</p>
+  </div>
+</header>
+
+
+
+<main class="panel">
+  <div class="row">
+    <div>
+      <label class="fieldlabel" for="lsrc">Paste text</label>
+      <textarea id="lsrc" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label class="fieldlabel" for="lout">Converted text</label>
+      <textarea id="lout" class="output-text" spellcheck="false" readonly></textarea>
+    </div>
+  </div>
+  <div class="controls">
+    <button type="button" class="btn" id="lcopy" disabled>Copy converted text</button>
+    <button type="button" class="btn ghost" id="ucopy" disabled>Copy original Unicode</button>
+    <span class="status" id="lNote" role="status"></span>
+  </div>
+  <p class="result-note" id="resultNote" role="status" hidden></p>
+</main>
+
+</div>
+
+<script src="GlyphOrderMappings.js"></script>
+<script src="glyph-order-fonts.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+/* Unicode -> legacy ASCII mapping tables. Longest match wins. */
+const mappings = window.GlyphOrderMappings || { version: 1, encodings: {} };
+const source = $('lsrc'), output = $('lout'), copy = $('lcopy');
+const inventory = window.GlyphOrderFonts || { installed: [], profiles: [] };
+const installed = new Map(inventory.installed.map(name => [name.toLowerCase(), name]));
+const profiles = {
+  ta: { key: 'TAMIL', pattern: /[\u0B80-\u0BFF]/ },
+  si: { key: 'SINHALA', pattern: /[\u0D80-\u0DFF]/ }
+};
+for (const entry of inventory.profiles) {
+  const key = entry.id === 'TAMIL' ? 'ta' : entry.id === 'SINHALA' ? 'si' : entry.id.toLowerCase();
+  const profile = profiles[key] || {};
+  profile.key = entry.id;
+  profile.pattern = new RegExp('[' + entry.ranges.map(range =>
+    String.fromCharCode(range[0]) + '-' + String.fromCharCode(range[1])).join('') + ']');
+  profile.font = '';
+  profile.faces = entry.legacyFaces || (entry.legacy ? [{ Family: entry.legacy, LocalNames: entry.localNames || [] }] : []);
+  profile.fonts = entry.preferred;
+  profile.preferDefault = entry.preferDefault;
+  profiles[key] = profile;
+}
+const verifiedLegacy = new Set();
+const configuredLegacy = new Set(Object.values(profiles).reduce((faces, profile) =>
+  faces.concat((profile.faces || []).map(face => face.Family.toLowerCase())),
+  (inventory.legacyNames || []).map(name => name.toLowerCase())));
+
+const encoders = new Map();
+for (const [id, encoding] of Object.entries(mappings.encodings)) {
+  if (!encoding.rules.length) continue;
+  encoders.set(id, {
+    lookup: new Map(encoding.rules),
+    max: Math.max(...encoding.rules.map(pair => pair[0].length))
+  });
+}
+
+function scriptOf(c) {
+  for (const key of Object.keys(profiles)) {
+    if (profiles[key].pattern.test(c)) return key;
+  }
+  if (/[\u0009-\u002F\u003A-\u0040\u005B-\u0060\u007B-\u007E\u00A0\u2000-\u206F]/.test(c)) return '';
+  return 'plain';
+}
+
+function add(runs, font, text, original = null, opaque = false) {
+  if (!text) return;
+  const last = runs[runs.length - 1];
+  if (last && last.font === font && last.opaque === opaque && (last.original === null) === (original === null)) {
+    last.text += text;
+    if (original !== null) last.original += original;
+  } else runs.push({ font, text, original, opaque });
+}
+
+function encodeRuns(text, encoding, font) {
+  const runs = [];
+  let out = '';
+  for (let i = 0; i < text.length;) {
+    let size = Math.min(encoding.max, text.length - i);
+    while (size && !encoding.lookup.has(text.slice(i, i + size))) size--;
+    if (size) {
+      const original = text.slice(i, i + size);
+      const encoded = encoding.lookup.get(original);
+      if (!encoded) return { out: null, runs: [] };
+      out += encoded;
+      add(runs, font, encoded, original);
+      i += size;
+    } else {
+      const c = text[i++];
+      out += c;
+      if (/\s/.test(c)) add(runs, font, c, c);
+      else add(runs, 'Arial', c);
+    }
+  }
+  return { out, runs };
+}
+
+function isLegacyFont(font) {
+  return configuredLegacy.has(font.toLowerCase());
+}
+
+function convertPart(input, hint, runs, warnings) {
+  const sourceFont = hint ? hint.font : '';
+  if (hint && hint.encoded) {
+    const original = hint.marker.original;
+    if (verifiedLegacy.has(sourceFont.toLowerCase())) {
+      let encoder;
+      for (const profile of Object.values(profiles)) {
+        const face = (profile.faces || []).find(item => item.Family.toLowerCase() === sourceFont.toLowerCase());
+        if (face) {
+          encoder = encoders.get(face.Encoding || profile.key);
+          break;
+        }
+      }
+      const verified = original !== null && encoder &&
+        encodeRuns(original.normalize('NFC'), encoder, sourceFont).out === input;
+      if (verified) convertPart(original, null, runs, warnings);
+      else add(runs, sourceFont, input, null, true);
+    } else {
+      warnings.add(missingFontMessage);
+      add(runs, '', input, null, true);
+    }
+    return;
+  }
+  const hasKana = profiles.kana && profiles.kana.pattern.test(input);
+  const hasHangul = profiles.hangul && profiles.hangul.pattern.test(input);
+  let script = '', start = 0, lastStrong = 0;
+  function flush(end) {
+    const text = input.slice(start, end);
+    const profile = profiles[script];
+    if (!profile) {
+      const family = !isLegacyFont(sourceFont) && installed.get(sourceFont.toLowerCase());
+      add(runs, family || 'Arial', text);
+      return;
+    }
+    const contextual = script === 'han' && Boolean(hasKana) !== Boolean(hasHangul)
+      ? profiles[hasKana ? 'kana' : 'hangul'].fonts : [];
+    const choices = contextual.concat(profile.fonts || []);
+    const source = choices.find(name => name.toLowerCase() === sourceFont.toLowerCase());
+    const ordered = profile.preferDefault ? choices : [source || '', ...choices];
+    const unicodeFont = ordered.map(name => installed.get(name.toLowerCase())).find(Boolean) || '';
+    const encoding = encoders.get(profile.encoding || profile.key);
+    if (!encoding || !profile.font) {
+      add(runs, unicodeFont, text);
+      return;
+    }
+    const normalized = text.normalize('NFC');
+    const converted = encodeRuns(normalized, encoding, profile.font);
+    if (converted.out === null ||
+        Array.from(converted.out).some(c => scriptOf(c) === script || /[\u200C\u200D]/.test(c)) ||
+        (normalized !== text && converted.runs.some(run => run.original === null))) {
+      warnings.add('Some characters have no legacy mapping. Their text run was preserved as Unicode.');
+      add(runs, unicodeFont, text);
+    } else if (normalized !== text) add(runs, profile.font, converted.out, text);
+    else converted.runs.forEach(run => add(runs, run.font, run.text, run.original));
+  }
+  for (let i = 0; i < input.length; i++) {
+    const next = scriptOf(input[i]);
+    if (!next) continue;
+    if (script && next !== script) {
+      flush(lastStrong);
+      add(runs, 'Arial', input.slice(lastStrong, i));
+      start = i;
+    }
+    script = next;
+    lastStrong = i + 1;
+  }
+  flush(input.length);
+}
+
+// The plain clipboard supplies the exact line breaks. Align font annotations
+// only if the visible non-whitespace text agrees with that clipboard format.
+function clipboardFonts(html, plain) {
+  if (!html) return [];
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const letters = [], fonts = [], allText = [], exactHints = [];
+  let markerCount = 0;
+  function visit(node, inherited, marker) {
+    if (node.nodeType === 3) {
+      for (let i = 0; i < node.data.length; i++) {
+        const hint = { font: inherited, encoded: Boolean(marker), marker };
+        allText.push(node.data[i]);
+        exactHints.push(hint);
+        if (/\s/.test(node.data[i])) continue;
+        letters.push(node.data[i]);
+        fonts.push(hint);
+      }
+      return;
+    }
+    if (node.nodeType === 1 && /^(SCRIPT|STYLE|HEAD|NOSCRIPT|TEMPLATE)$/i.test(node.tagName)) return;
+    const declared = node.style && (node.style.fontFamily || node.getAttribute('face'));
+    const family = declared ? declared.split(',')[0].trim().replace(/^['"]|['"]$/g,'') : inherited;
+    if (node.nodeType === 1 && node.getAttribute('data-glyph-order') === 'converted') {
+      let original = null;
+      try {
+        const data = node.getAttribute('data-glyph-source');
+        if (data !== null) original = decodeURIComponent(data);
+      } catch (error) {}
+      marker = { id: ++markerCount, original };
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) visit(child, family, marker);
+  }
+  visit(template.content, '', null);
+  if (allText.join('') === plain) return exactHints;
+  if (letters.join('') !== plain.replace(/\s/g,'')) return [];
+  let index = 0, previous = '';
+  return plain.split('').map(c => {
+    if (!/\s/.test(c)) previous = fonts[index++];
+    return previous;
+  });
+}
+
+const missingFontMessage = 'Copy the original Unicode text or install the matching legacy font.';
+
+let previousText = '', fontHints = [], outputRuns = [];
+function update() {
+  const value = source.value;
+  const warnings = new Set(), runs = [];
+  let start = 0;
+  for (let i = 1; i <= value.length; i++) {
+    const a = fontHints[i], b = fontHints[start];
+    if (i < value.length && (a === b || (a && b && a.font === b.font && a.marker === b.marker))) continue;
+    convertPart(value.slice(start, i), b, runs, warnings);
+    start = i;
+  }
+  outputRuns = runs;
+  output.value = runs.map(run => run.text).join('');
+  copy.disabled = !value || warnings.has(missingFontMessage);
+  $('ucopy').disabled = !value || runs.some(run => run.opaque);
+  $('lNote').textContent = '';
+  const note = $('resultNote');
+  const fonts = [...new Set(runs.map(run => run.font).filter(Boolean))];
+  note.hidden = !value;
+  note.textContent = [fonts.length ? 'Output fonts: ' + fonts.join(', ') + '.' : 'Original text preserved.', ...warnings].join(' ');
+  previousText = value;
+}
+
+source.addEventListener('paste', event => {
+  if (!event.clipboardData) return;
+  const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n');
+  if (!text) return;
+  event.preventDefault();
+  const from = source.selectionStart, to = source.selectionEnd;
+  const hints = clipboardFonts(event.clipboardData.getData('text/html'), text);
+  fontHints = fontHints.slice(0, from).concat(hints.length ? hints : Array(text.length).fill(''), fontHints.slice(to));
+  source.setRangeText(text, from, to, 'end');
+  update();
+});
+source.addEventListener('input', () => {
+  const value = source.value;
+  let from = 0, tail = 0;
+  while (from < previousText.length && from < value.length && previousText[from] === value[from]) from++;
+  while (tail < previousText.length-from && tail < value.length-from && previousText[previousText.length-1-tail] === value[value.length-1-tail]) tail++;
+  fontHints = fontHints.slice(0, from).concat(Array(value.length-from-tail).fill(''), fontHints.slice(previousText.length-tail));
+  update();
+});
+$('ucopy').addEventListener('click', () => {
+  const text = outputRuns.map(run => run.original === null ? run.text : run.original).join('');
+  const field = document.createElement('textarea');
+  field.value = text;
+  document.body.appendChild(field);
+  field.select();
+  try {
+    const copied = document.execCommand('copy');
+    $('lNote').textContent = copied ? 'Original Unicode copied.' : 'Copy failed.';
+  } finally { field.remove(); }
+
+});
+copy.addEventListener('click', () => {
+  const block = document.createElement('div');
+  block.style.whiteSpace = 'pre-wrap';
+  for (const run of outputRuns) {
+    const span = document.createElement('span');
+    if (run.font) span.style.fontFamily = '"' + run.font.replace(/["\\]/g,'') + '"';
+    if (verifiedLegacy.has(run.font.toLowerCase())) {
+      span.setAttribute('data-glyph-order', 'converted');
+      if (run.original !== null) span.setAttribute('data-glyph-source', encodeURIComponent(run.original));
+    }
+    span.textContent = run.text;
+    block.appendChild(span);
+  }
+  let written = false;
+  function write(event) {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData('text/plain', output.value);
+    event.clipboardData.setData('text/html', block.outerHTML);
+    event.preventDefault();
+    written = true;
+  }
+  document.addEventListener('copy', write);
+  try { document.execCommand('copy'); }
+  finally { document.removeEventListener('copy', write); }
+  $('lNote').textContent = written ? 'Copied with fonts.' : 'Select the output and copy it manually.';
+});
+update();
+if (typeof FontFace === 'function') {
+  Object.values(profiles).forEach(profile => (profile.faces || []).forEach(face => {
+    const names = face.LocalNames.filter(Boolean)
+      .map(name => 'local(' + JSON.stringify(name) + ')').join(',');
+    if (!names) return;
+    try {
+      const font = new FontFace('GlyphOrderLocalProbe', names);
+      font.load().then(() => {
+        verifiedLegacy.add(face.Family.toLowerCase());
+        const preferred = profile.faces.find(candidate => candidate.DefaultEligible !== false &&
+          verifiedLegacy.has(candidate.Family.toLowerCase()));
+        profile.font = preferred ? preferred.Family : '';
+        profile.encoding = preferred ? preferred.Encoding : '';
+        update();
+      }).catch(() => {});
+    } catch (error) {
+      // The output remains Unicode when the browser cannot verify a local face.
+    }
+  }));
+}
+
+</script>
+</body>
+</html>

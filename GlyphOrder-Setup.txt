@@ -1,0 +1,137 @@
+GLYPH ORDER SETUP
+For CorelDRAW X3
+
+============================================================
+1. INSTALL FROM THE REPOSITORY
+============================================================
+
+1. Save your work and close CorelDRAW X3.
+
+2. Open Windows PowerShell in the project folder and run:
+
+   powershell -NoProfile -ExecutionPolicy Bypass -File Install-GlyphOrder.ps1
+
+   If you have a compiled GlyphOrder.gms, add:
+   -MacroProject "C:\path\to\GlyphOrder.gms"
+
+3. Open CorelDRAW X3. With a compiled project, setup installs the
+   macro and configures available shortcuts for this Windows account.
+
+4. For a source install, press Alt+F11. Import GlyphOrderX3.bas
+   into the existing GlyphOrder project, or into GlobalMacros on a
+   fresh install. If the project already has GlyphOrderX3, export
+   a backup and remove that module before importing the update.
+   Compile the project from the Debug menu and save it.
+
+5. In CorelDRAW, open Tools > Customization > Commands > Macros.
+   Pick each GlyphOrderX3 command and set its Shortcut Keys table:
+
+      PasteTamilSinhala      Ctrl+Shift+V  Main and Text Editing
+      EditGlyphOrderText     Ctrl+Shift+E  Main and Text Editing
+      PublishGlyphOrderPDF   Ctrl+Shift+P  Main
+      PublishGlyphOrderPDF   Ctrl+Alt+P    Text Editing
+
+   If a shortcut is taken, choose an available one. X3 may show
+   the Current Shortcut Keys box empty until you use the shortcut.
+
+Install any optional fonts through Windows before opening CorelDRAW.
+The installer uses the fonts available to your Windows account.
+
+
+============================================================
+2. PASTE IN CORELDRAW
+============================================================
+
+Ctrl+Shift+V  Paste with Glyph Order
+Ctrl+V        Use CorelDRAW's regular paste
+
+You can type directly in the X3 faces with the appropriate
+Windows keyboard. Fonts with a traditional key layout still
+use their legacy keys. Abhaya X3 accepts a Sinhala Unicode
+keyboard and ordinary English keys.
+
+With a blinking text cursor or in a new object, Glyph Order
+uses these defaults:
+   Tamil     Kalaham
+   Sinhala   FMBindumathi
+   Arabic    Arial
+
+Highlight text and press Ctrl+Shift+V to replace it. Glyph Order
+keeps compatible fonts and formatting from the selection.
+It picks a compatible font for any other parts of the paste.
+
+English and ASCII numbers stay in a regular font. If Kalaham
+is unavailable, Glyph Order can use verified Bamini. If no
+matching legacy face is installed, the text stays in Unicode.
+
+
+============================================================
+3. EDIT IN GLYPH ORDER
+============================================================
+
+1. Select a text object and press Ctrl+Shift+E.
+
+2. Type, edit, or paste in the Unicode text box. Arabic paragraphs
+   switch direction automatically. Use Paragraph direction to
+   change the current paragraph when it starts with a label
+   in another language.
+
+3. Highlight text and use Font for selected text to change its
+   font. Click Show preview to see the output fonts. Drag the
+   divider to resize the preview, or click Hide preview.
+
+4. Click Apply to drawing to update the same text object.
+
+The font selector can convert between Unicode and verified legacy
+fonts, or switch between supported legacy fonts for the same
+language. When a font has a repaired copy, Glyph Order applies
+the copy automatically. It appears as a Glyph Order font in the
+drawing.
+
+If the editor offers to recover an older legacy object, review
+the recovered text before clicking Apply to drawing. If recovery
+is unavailable, click inside the locked text and choose Replace
+locked text. Choose a matching reading if one is listed,
+or type or paste the original Unicode. Click Use this text.
+You can still edit the surrounding text independently.
+
+X3 displays some newer characters, such as certain emoji, as
+codes like [U+1F600] in the drawing. Press Ctrl+Shift+E to edit
+the original text. To print the characters, use Publish Glyph
+Order PDF with a font that supports them.
+
+
+============================================================
+4. PUBLISH A PDF WITH CORRECT TEXT DIRECTION
+============================================================
+
+1. Save the drawing as a CDR file.
+
+2. Press Ctrl+Shift+P outside text, or Ctrl+Alt+P while
+   editing text. If the shortcut is in use, run PublishGlyphOrderPDF from
+   Tools > Macros > Run Macro.
+
+3. Choose the PDF filename. Print the resulting PDF.
+
+This shortcut is optional. Use it if Arabic or Hebrew needs
+corrected direction, joining, or punctuation in the PDF.
+
+Glyph Order lays out mixed Arabic or Hebrew, punctuation, and
+numbers in a temporary copy. It can print saved emoji as outlines
+when a font has the glyph. The CDR text stays editable.
+
+The optional font pack can supply Unicode fallback fonts. To use the
+extended legacy faces, choose the names ending in X3 in
+the editor. The font audit lists the corresponding originals.
+
+For a fuller Sinhala font, choose Abhaya X3. It works
+with Unicode you paste into the editor. Existing Hela codes
+need their original or recovered Unicode first.
+
+
+============================================================
+5. USE IN A WEB BROWSER
+============================================================
+
+Open glyph-order.html from the project repository. The README
+explains how to enable legacy fonts for the browser converter.

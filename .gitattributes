@@ -1,0 +1,3 @@
+* text=auto eol=lf
+*.bas text eol=crlf
+GlyphOrder-Setup.txt text eol=crlf
