@@ -52,7 +52,13 @@ Choose an unused chord if the suggested shortcut is already in use. Run a macro 
 
 ## 4. Install optional fonts
 
-Install fonts through Windows, then reopen CorelDRAW. See [font support](FONT-SUPPORT.md) for the registered families and tested filename revisions. [Adding a font](ADDING-FONTS.md) explains when Windows installation is sufficient and when an encoding profile is needed.
+Install ordinary fonts through Windows. For automatic repairs, put the original TTF and the recipe's donor TTF in `font-input` beside the installer. Setup detects complete built-in recipes by SHA-256, so downloaded filenames may differ. It leaves other fonts alone.
+
+Automatic repair requires Python 3.10 or later and FontTools. Install the dependency once with `python -m pip install -r tools/requirements-fonts.txt`. Run setup again with CorelDRAW closed. Approve the Windows prompt if setup finds repaired fonts to install.
+
+Setup installs missing repaired faces. For a typing upgrade with the same family name, it updates a system-wide Windows font registration only if that registration still points to the exact older font in the recipe. It keeps the previous font file and records the old registration in the setup backup. If another revision uses that name, setup reports the conflict. The Sinhala coverage recipes install separately named copies. Use `-SkipFonts` to install only the engine.
+
+See [font support](FONT-SUPPORT.md) for tested revisions and [Adding a font](ADDING-FONTS.md) for profile changes.
 
 ## 5. Check the install
 

@@ -2,6 +2,12 @@
 
 The repair tool works from local static TrueType files. It checks the source and donor SHA-256 values, writes to a separate output folder, and keeps the original input files intact.
 
+## Repair and install during setup
+
+Create `font-input` beside the installer and put the original and donor TTFs there. After installing Python and the dependency below, run `Install-GlyphOrder.ps1` with CorelDRAW closed. Setup matches complete built-in recipes by SHA-256 rather than filename. It prompts for Windows permission only when there are fonts to install or upgrade. Unknown files remain in the input folder.
+
+Typing upgrades replace the system registration only for the verified older revision. Setup preserves the older TTF and records its registration in the setup backup. Coverage repairs install under a separate family name and add a local conversion profile. A conflicting font registration is skipped. Use `-SkipFonts` to bypass automatic font repair and installation.
+
 ## Use the recipes
 
 1. Install Python 3.10 or later and the font tooling.

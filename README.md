@@ -12,7 +12,7 @@ Glyph Text Engine converts between Unicode and verified legacy font encodings in
 - **Handle mixed scripts.** Keep Latin text and numbers readable next to Tamil, Sinhala, Arabic, and other Unicode scripts. Font selection checks coverage. Text editing respects grapheme boundaries, including combining marks and joined emoji.
 - **Publish a corrected PDF.** Use Ctrl+Shift+P outside text editing or Ctrl+Alt+P while editing. The export lays out mixed-direction text and punctuation in a temporary drawing, including rotated text, grouped objects, and linked paragraph frames. X3 uses code-point labels for supplementary characters in the drawing. The editable source preserves those characters, and a PDF can render them as outlines when an installed font provides the glyph.
 - **Convert in a browser.** Open `glyph-order.html`, paste mixed text, and copy the conversion or the original Unicode. A separately generated installed-font configuration enables verified legacy output. The browser and Windows helper share the table-driven maps. Contextual Arabic shaping for print runs in the Windows helper.
-- **Rebuild fonts locally.** Use the [folder-based repair tool](FONT-REPAIR.md) with verified source fonts and donors. It writes separate font files and reports their fingerprints.
+- **Repair and install fonts locally.** Place source and donor TTFs in `font-input` for setup to detect by fingerprint. The [folder-based repair tool](FONT-REPAIR.md) can also write separate font files for manual installation.
 
 ## Supported fonts and languages
 

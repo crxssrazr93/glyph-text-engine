@@ -206,6 +206,7 @@ def patch_slots(source, donor, recipe):
 def repair(recipe, inputs, output, mappings):
     with open_font(inputs, recipe["source"], recipe["source_sha256"]) as source, \
             open_font(inputs, recipe["donor"], recipe["donor_sha256"]) as donor:
+        source_family = "".join(c for c in (source["name"].getBestFamilyName() or "") if ord(c) >= 0x20)
         if recipe["kind"] == "typing":
             result, keys, slots = typing(source, donor, recipe)
         elif recipe["kind"] == "coverage":
@@ -225,6 +226,7 @@ def repair(recipe, inputs, output, mappings):
     result_hash = digest(contents)
     return {"id": recipe["id"], "file": suffix.name, "family": recipe["family"],
             "script": recipe["script"], "encoding": recipe.get("encoding"),
+            "source_family": source_family,
             "sha256": result_hash, "matches_release": result_hash == recipe.get("expected_sha256"),
             "legacy_keys": [f"{code:04X}" for code in keys], "supported_slots": [f"{code:04X}" for code in slots]}
 
@@ -240,6 +242,37 @@ def pack_fonts(output, results):
         pack.writestr("GlyphInstallFonts.xml", ET.tostring(catalog, encoding="utf-8", xml_declaration=True))
 
 
+def prepare_install(output, results, recipes):
+    catalog = ET.Element("fonts")
+    overlay = ET.Element("profiles")
+    shipped = ET.parse(HERE.parent / "GlyphFontProfiles.xml").getroot()
+    specs = {recipe["id"]: recipe for recipe in recipes}
+    for font in results:
+        spec = specs[font["id"]]
+        if spec["kind"] == "typing":
+            profile = next((node for node in shipped.findall("typing")
+                            if node.get("file") == font["file"] and node.get("sha256") == font["sha256"]), None)
+            if profile is None:
+                print(f"Skipping {font['family']}: repair differs from the verified release", file=sys.stderr)
+                continue
+            registration = profile.attrib["registration"]
+        else:
+            registration = font["family"]
+            ET.SubElement(
+                overlay, "legacy", script=font["script"], family=font["family"],
+                registration=registration, file=font["file"], sha256=font["sha256"],
+                encoding=font["encoding"], default="false", localRepair="true",
+                originalFamily=font["source_family"], verifiedSlots=" ".join(font["supported_slots"])
+            )
+        asset = ET.SubElement(catalog, "font", file=font["file"], label=font["family"],
+                              registration=registration + " (TrueType)", sha256=font["sha256"])
+        if spec["kind"] == "typing":
+            asset.set("previousFile", spec["source"])
+            asset.set("previousSha256", spec["source_sha256"])
+    for name, element in (("font-install.xml", catalog), ("font-profiles.xml", overlay)):
+        ET.ElementTree(element).write(output / name, encoding="utf-8", xml_declaration=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=Path("font-input"))
@@ -248,8 +281,11 @@ def main():
     parser.add_argument("--only", action="append", help="Run one recipe ID. Repeat to select several.")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--pack", action="store_true", help="Also create a local fonts.zip after successful repairs.")
+    parser.add_argument("--prepare-install", action="store_true", help="Scan built-in repairs and write Windows setup plans.")
     args = parser.parse_args()
     try:
+        if args.prepare_install and args.recipes.resolve() != (HERE / "font-recipes.json").resolve():
+            raise ValueError("Automatic setup uses only the built-in verified recipes")
         recipes = json.loads(args.recipes.read_text(encoding="utf-8"))
         if args.only:
             ids = set(args.only)
@@ -269,24 +305,37 @@ def main():
         if report.exists():
             raise ValueError("Choose a fresh output directory")
         results, failed = [], []
+        inputs_by_hash = {}
+        if args.prepare_install and args.input.is_dir():
+            for path in sorted(args.input.iterdir()):
+                if path.is_file() and path.suffix.lower() == ".ttf":
+                    inputs_by_hash.setdefault(digest(path.read_bytes()), path.name)
         for spec in recipes:
+            resolved = dict(spec)
+            if args.prepare_install:
+                for key in ("source", "donor"):
+                    resolved[key] = inputs_by_hash.get(spec[key + "_sha256"])
             missing = [spec[key] for key in ("source", "donor")
-                       if not input_path(args.input, spec[key]).is_file()]
+                       if not resolved[key] or not input_path(args.input, resolved[key]).is_file()]
             if missing:
                 if args.only:
                     failed.append(f"{spec['id']}: missing {', '.join(missing)}")
                 continue
             try:
-                result = repair(spec, args.input, args.output, mappings)
+                result = repair(resolved, args.input, args.output, mappings)
                 results.append(result)
                 print(f"Built {result['file']} ({result['sha256']})")
             except (OSError, ValueError, KeyError, AssertionError) as error:
                 failed.append(f"{spec['id']}: {error}")
         if results:
             report.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+        if args.prepare_install:
+            prepare_install(args.output, results, recipes)
+            if not results and not failed:
+                print("No complete repair recipes in the font input folder. Check source and donor names with --list.")
         for error in failed:
             print(error, file=sys.stderr)
-        if not results or failed:
+        if failed or (not results and not args.prepare_install):
             parser.exit(1, f"{len(results)} fonts built. Check recipe inputs with --list.\n")
         if args.pack:
             pack_fonts(args.output, results)
