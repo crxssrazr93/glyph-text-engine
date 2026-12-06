@@ -2,6 +2,8 @@
 
 Glyph Text Engine converts between Unicode and verified legacy font encodings in CorelDRAW X3. The drawing retains the original Unicode where Glyph Order manages the text, so you can reopen and edit it later. The same mapping data powers the browser converter.
 
+[Install](INSTALL.md) · [Add fonts and mappings](ADDING-FONTS.md) · [Run tests](TESTING.md) · [Contribute](CONTRIBUTING.md)
+
 ## Features
 
 - **Paste with Ctrl+Shift+V.** Insert into an active text object, replace selected text, or create editable text in the drawing. Paste reads font information from HTML and RTF when present. It preserves compatible fonts and formatting in a replacement and supports CorelDRAW Undo and Redo.
@@ -26,10 +28,7 @@ The configured Unicode fallback profiles cover Hebrew, Devanagari, Bengali, Gurm
 
 ## Install on Windows
 
-1. Open Windows PowerShell in the checkout. Save your work and close CorelDRAW X3.
-2. Run `powershell -NoProfile -ExecutionPolicy Bypass -File Install-GlyphOrder.ps1`. Setup builds and installs the helper and mapping files for the current Windows user.
-3. Import `GlyphOrderX3.bas` in CorelDRAW X3 and assign the shortcuts as described in the [setup guide](GlyphOrder-Setup.txt). If you already have the standalone compiled `GlyphOrder.gms`, pass `-MacroProject path/to/GlyphOrder.gms` to setup to install the macro and assign available shortcuts automatically.
-4. Install any fonts you obtained or repaired through Windows.
+Follow the [installation guide](INSTALL.md) to clone the repo, build and install the helper, import the VBA module, and assign shortcuts. Setup runs directly from the checkout. A standalone compiled `GlyphOrder.gms` can also be supplied to install the macro and assign available shortcuts automatically.
 
 The Windows integration targets 32-bit CorelDRAW X3 with VBA and the Windows .NET Framework 4.x. The original deployment was tested on Windows 7 and Windows 10.
 
@@ -43,11 +42,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/Export-BrowserFontConf
 
 Reopen the page after the script writes `glyph-order-fonts.js`. Re-run it if the installed fonts change. Each computer generates its own local file. If the browser cannot verify a matching legacy face, the page preserves Unicode.
 
-## Build, test, and contribute
+## Project documentation
 
-- Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the Windows build, automated tests, new language or font mappings, and PR submission.
-- Read the [text and mapping standard](GlyphOrder-Text-Standard.md) for the exact format, Unicode preservation, reverse-conversion behavior, and source references.
-- See [FONT-REPAIR.md](FONT-REPAIR.md) for input folders, known repairs and custom patches.
-- See [PUBLICATION.md](PUBLICATION.md) for source and font provenance to review before publishing.
+| I want to… | Guide |
+| --- | --- |
+| Set up CorelDRAW or run the HTML converter | [Install](INSTALL.md) |
+| Use a new font, bind a known encoding, or add a mapping | [Add fonts and mappings](ADDING-FONTS.md) |
+| Repair my own font files | [Font repair](FONT-REPAIR.md) |
+| Run mapping, clipboard or PDF checks | [Testing](TESTING.md) |
+| Prepare and submit a PR | [Contributing](CONTRIBUTING.md) |
+| Look up supported faces or encoding behavior | [Font inventory](FONT-SUPPORT.md) and [mapping standard](GlyphOrder-Text-Standard.md) |
+| Review distribution and third-party notices | [Distribution and notices](PUBLICATION.md) |
 
 Glyph Order is an independent project for CorelDRAW X3.

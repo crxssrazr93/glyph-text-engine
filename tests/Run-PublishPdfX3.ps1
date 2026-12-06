@@ -1,4 +1,8 @@
-param([Parameter(Mandatory=$true)][string]$Fixture, [string]$OutputPdf)
+param(
+    [Parameter(Mandatory=$true)][string]$Fixture,
+    [string]$OutputPdf,
+    [string]$MacroProjectName = 'GlyphOrder'
+)
 
 $ErrorActionPreference = 'Stop'
 if (Get-Process CorelDRW -ErrorAction SilentlyContinue) {
@@ -18,7 +22,7 @@ try {
     & $compiler /nologo /target:exe /platform:x86 ('/out:' + $probe) /reference:Microsoft.CSharp.dll (Join-Path $tests 'PublishPdfX3.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Could not build the PDF test.' }
     $started = Get-Date
-    & $probe $source $pdf
+    & $probe $source $pdf $MacroProjectName
     $result = $LASTEXITCODE
     $corel = Get-Process CorelDRW -ErrorAction SilentlyContinue
     if ($corel) { [void]$corel.WaitForExit(5000) }

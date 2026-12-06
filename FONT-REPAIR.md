@@ -53,6 +53,6 @@ Use a local JSON file containing an array of recipes and pass it through `--reci
 ]
 ```
 
-The tool copies the selected donor outlines into the recorded slots. Match glyph shapes and meaning before defining a patch. Inventing an outline from a code point alone can change existing documents. Contextual shape substitutions and malformed font formats may require a dedicated recipe. Verify the output in the font selector, the X3 drawing, and a PDF specimen before using it in production. See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks and profile format.
+The tool copies the selected donor outlines into the recorded slots. Match glyph shapes and meaning before defining a patch. Inventing an outline from a code point alone can change existing documents. Contextual shape substitutions and malformed font formats may require a dedicated recipe. Verify the output in the font selector, the X3 drawing, and a PDF specimen before using it in production. See [Adding a font](ADDING-FONTS.md) for the profile format and [Testing](TESTING.md) for the checks.
 
 Review the terms of your source and donor fonts before sharing repaired binaries. [SIL’s guide to modified OFL fonts](https://openfontlicense.org/how-to-modify-ofl-fonts/).

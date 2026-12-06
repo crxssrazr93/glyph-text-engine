@@ -13,8 +13,8 @@ internal static class PublishPdfX3
     [STAThread]
     static int Main(string[] args)
     {
-        if (args.Length != 2 || Process.GetProcessesByName("CorelDRW").Length != 0) {
-            Console.Error.WriteLine("Provide a scratch CDR and output PDF path with CorelDRAW closed.");
+        if (args.Length != 3 || Process.GetProcessesByName("CorelDRW").Length != 0) {
+            Console.Error.WriteLine("Provide a scratch CDR, output PDF path and macro project name with CorelDRAW closed.");
             return 2;
         }
         dynamic app = null;
@@ -25,10 +25,11 @@ internal static class PublishPdfX3
             app.InitializeVBA();
             string sourcePath = Path.GetFullPath(args[0]);
             string file = Path.GetFullPath(args[1]);
+            string project = args[2];
             byte[] source = File.ReadAllBytes(sourcePath);
             doc = app.OpenDocument(sourcePath);
             doc.Activate();
-            string result = Convert.ToString(app.GMSManager.RunMacro("GlyphOrder", "GlyphOrderX3.PublishGlyphOrderPDFTo", file));
+            string result = Convert.ToString(app.GMSManager.RunMacro(project, "GlyphOrderX3.PublishGlyphOrderPDFTo", file));
             Require(result == "ok" && File.Exists(file), "PDF publishing failed: " + result);
             byte[] pdf = File.ReadAllBytes(file);
             Require(pdf.Length >= 5 && Encoding.ASCII.GetString(pdf, 0, 5) == "%PDF-",
@@ -36,7 +37,7 @@ internal static class PublishPdfX3
             Require((int)app.Documents.Count == 1 &&
                 String.Equals((string)app.ActiveDocument.FullFileName, sourcePath, StringComparison.OrdinalIgnoreCase),
                 "The export left a temporary drawing open or changed the active drawing.");
-            string retry = Convert.ToString(app.GMSManager.RunMacro("GlyphOrder", "GlyphOrderX3.PublishGlyphOrderPDFTo", file));
+            string retry = Convert.ToString(app.GMSManager.RunMacro(project, "GlyphOrderX3.PublishGlyphOrderPDFTo", file));
             Require(retry == "The PDF already exists." && pdf.SequenceEqual(File.ReadAllBytes(file)),
                 "The batch export did not protect an existing PDF.");
             Require(!(bool)doc.Dirty && source.SequenceEqual(File.ReadAllBytes(sourcePath)),
